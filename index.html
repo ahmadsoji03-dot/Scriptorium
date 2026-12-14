@@ -2872,29 +2872,29 @@ async function parseDocx(buf){
  const zip=await JSZip.loadAsync(buf),rd=async n=>zip.file(n)?await zip.file(n).async('string'):'',P=s=>new DOMParser().parseFromString(s,'application/xml');
  const notes=(x,tag)=>{const o={};if(!x)return o;for(const e of P(x).getElementsByTagName('*'))if(e.localName===tag&&+e.getAttribute('w:id')>0)o[e.getAttribute('w:id')]=[...e.getElementsByTagName('*')].filter(n=>n.localName==='t').map(n=>n.textContent).join('').trim();return o};
  const fnm=notes(await rd('word/footnotes.xml'),'footnote'),enm=notes(await rd('word/endnotes.xml'),'endnote');
- const body=[...P(await rd('word/document.xml')).getElementsByTagName('*')].find(n=>n.localName==='body');
+ const DD=P(await rd('word/document.xml')),body=[...DD.getElementsByTagName('*')].find(n=>n.localName==='body');
  if(!body)throw new Error('Invalid .docx');
- let out='',pg=1,pb=[{i:0,l:'1'}],fns=[];
+ let out='',pg=1,pb=[{i:0,l:'1'}],fns=[];const NODES=[],PARAS=[];
  const brk=()=>{if(out.trim()&&out.length-pb[pb.length-1].i>2){pg++;pb.push({i:out.length,l:String(pg)})}};
  const walk=n=>{if(n.nodeType!==1)return;const k=n.localName;
   if(k==='lastRenderedPageBreak'){brk();return}
   if(k==='br'){n.getAttribute('w:type')==='page'?brk():out+='\n';return}
-  if(k==='tab'){out+='\t';return}if(k==='t'){out+=n.textContent;return}
+  if(k==='tab'){out+='\t';return}if(k==='t'){NODES.push({el:n,s:out.length,e:out.length+n.textContent.length});out+=n.textContent;return}
   if(k==='delText'||k==='instrText')return;
-  if(k==='footnoteReference'||k==='endnoteReference'){const t=(k[0]==='f'?fnm:enm)[n.getAttribute('w:id')];if(t){fns.push({n:fns.length+1,i:out.length,text:t});out+='[^'+fns.length+']'}return}
-  if(k==='p'){const pp=[...n.children].find(c=>c.localName==='pPr'),b=pp&&[...pp.children].find(c=>c.localName==='pageBreakBefore');if(b)brk()}
+  if(k==='footnoteReference'||k==='endnoteReference'){const t=(k[0]==='f'?fnm:enm)[n.getAttribute('w:id')];if(t){fns.push({n:fns.length+1,i:out.length,text:t,id:n.getAttribute('w:id'),end:k[0]==='e'});out+='[^'+fns.length+']'}return}
+  if(k==='p'){PARAS.push({el:n,s:out.length});const pp=[...n.children].find(c=>c.localName==='pPr'),b=pp&&[...pp.children].find(c=>c.localName==='pageBreakBefore');if(b)brk()}
   for(const c of n.children)if(c.localName!=='pPr')walk(c);
   if(k==='p')out+='\n'};
- walk(body);out=out.trim();
+ walk(body);const lead=out.length-out.trimStart().length;out=out.trim();[...NODES,...PARAS].forEach(x=>{x.s-=lead;if(x.e!==undefined)x.e-=lead});pb.forEach(x=>{x.i=Math.max(0,x.i-lead)});fns.forEach(x=>{x.i=Math.max(0,x.i-lead)});
  if(fns.length)out+='\n\n--- FOOTNOTES ---\n'+fns.map(f=>'[^'+f.n+']: '+f.text).join('\n');
- return{text:out,pb,fns}}
-const _imp=importSelectedFile;
+ return{text:out,pb,fns,doc:DD,zip,nodes:NODES,paras:PARAS}}
+window.__parseDocx=parseDocx;const _imp=importSelectedFile;
 importSelectedFile=async function(f){
- if(f&&/\.docx$/i.test(f.name)&&window.JSZip){try{const r=await parseDocx(await f.arrayBuffer());pushSnapshot('Before importing '+f.name);
+ if(f&&/\.docx$/i.test(f.name)&&window.JSZip){try{const ab=await f.arrayBuffer(),r=await parseDocx(ab);state.dx={ab};pushSnapshot('Before importing '+f.name);
   editor.value=r.text;state.pb=r.pb;state.fn=r.fns;if(!docTitle.value.trim())docTitle.value=f.name.replace(/\.[^.]+$/,'');
   $('fileIndicator').textContent='Active file: '+f.name;state.queue=[];state.appliedLog=[];renderQueue();updateCounts();try{detectChaptersAndPages()}catch(e){}
   showToast('Imported "'+f.name+'": '+r.pb.length+' actual page(s), '+r.fns.length+' footnote(s).');return}catch(e){console.warn(e)}}
- state.pb=[];state.fn=[];return _imp(f)};
+ state.pb=[];state.fn=[];state.dx=null;return _imp(f)};
 const _est=estimatePageAtIndex;
 estimatePageAtIndex=function(t,i){if(state.pb.length){let p=state.pb[0];for(const b of state.pb){if(b.i<=i)p=b;else break}return p.l}return _est(t,i)};
 
@@ -3682,6 +3682,72 @@ rmod.addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.is
 async function fnRestart(blob){if(!window.JSZip)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
  const z=await JSZip.loadAsync(await blob.arrayBuffer());let x=await z.file('word/document.xml').async('string');
  x=x.replace(/(<w:sectPr\b[^>]*>(?:\s*<w:(?:header|footer)Reference\b[^>]*\/>)*)/g,'$1<w:footnotePr><w:numRestart w:val="eachPage"/></w:footnotePr>');z.file('word/document.xml',x);return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
+/* ===== FORMAT-PRESERVING DOCX EXPORT ===== */
+const tok=s=>s.match(/\s+|[\w'’]+|[^\s\w]/g)||[];
+function lineOps(a,b,base){if(a===b)return[];const A=tok(a),B=tok(b);let p=0;while(p<A.length&&p<B.length&&A[p]===B[p])p++;let q=0;while(q<A.length-p&&q<B.length-p&&A[A.length-1-q]===B[B.length-1-q])q++;
+ const a2=A.slice(p,A.length-q),b2=B.slice(p,B.length-q),off=A.slice(0,p).join('').length;
+ if(a2.length*b2.length>250000)return[{s:base+off,e:base+off+a2.join('').length,t:b2.join('')}];
+ const n=a2.length,m=b2.length,L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a2[i]===b2[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ const ops=[];let i=0,j=0,pos=base+off,cs=null;const fl=()=>{if(cs){ops.push(cs);cs=null}};
+ while(i<n||j<m){if(i<n&&j<m&&a2[i]===b2[j]){fl();pos+=a2[i].length;i++;j++}else if(j<m&&(i>=n||L[i][j+1]>=L[i+1][j])){cs=cs||{s:pos,e:pos,t:''};cs.t+=b2[j];j++}else{cs=cs||{s:pos,e:pos,t:''};cs.e+=a2[i].length;pos+=a2[i].length;i++}}
+ fl();return ops}
+const setT=(n,t)=>{n.el.textContent=t;if(/^\s|\s$/.test(t))n.el.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')};
+function applyOps(nodes,ops){ops.sort((a,b)=>b.s-a.s||b.e-a.e);for(const op of ops){
+ if(op.s===op.e){const n=nodes.find(n=>n.s<op.s&&op.s<=n.e)||nodes.find(n=>n.s===op.s);if(!n)continue;const x=n.el.textContent,k=op.s-n.s;setT(n,x.slice(0,k)+op.t+x.slice(k));continue}
+ const nn=nodes.filter(n=>n.e>op.s&&n.s<op.e);nn.forEach((n,ix)=>{const x=n.el.textContent,ls=Math.max(0,op.s-n.s),le=Math.min(n.e,op.e)-n.s;setT(n,x.slice(0,ls)+(ix===0?op.t:'')+x.slice(le))})}}
+function bodyOps(ob,nb){const A=ob.split('\n'),B=nb.split('\n'),ops=[];let ins=null,p=0;while(p<A.length&&p<B.length&&A[p]===B[p])p++;let q=0;while(q<A.length-p&&q<B.length-p&&A[A.length-1-q]===B[B.length-1-q])q++;
+ const offs=[];let o=0;for(const l of A){offs.push(o);o+=l.length+1}
+ const ma=A.slice(p,A.length-q),mb=B.slice(p,B.length-q),k=Math.min(ma.length,mb.length);
+ for(let x=0;x<k;x++)ops.push(...lineOps(ma[x],mb[x],offs[p+x]));
+ for(let x=k;x<ma.length;x++)ops.push({s:offs[p+x],e:offs[p+x]+ma[x].length,t:''});
+ if(mb.length>k)ins={at:p+k>0?offs[p+k-1]:0,lines:mb.slice(k)};
+ return{ops,ins}}
+
+
+const WNS='http://schemas.openxmlformats-officedocument.wordprocessingml.2006/main'.replace('officedocument.wordprocessingml.2006','officeDocument/2006/wordprocessingml').replace('schemas.openxmlformats-','schemas.openxmlformats.');
+const SPm='\n\n--- FOOTNOTES ---\n',splitF=t=>{const i=t.indexOf(SPm);return i<0?[t,'']:[t.slice(0,i),t.slice(i+SPm.length)]};
+const HEAD=/^(BIBLIOGRAPHY|INDEX OF NAMES|INDEX OF PLACES|INDEX OF TOPICS)$/;
+function mkP(doc,line){const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',p=doc.createElementNS(W,'w:p');if(!line)return p;const h=HEAD.test(line);
+ if(h){const pp=doc.createElementNS(W,'w:pPr'),pb=doc.createElementNS(W,'w:pageBreakBefore');pp.appendChild(pb);p.appendChild(pp)}
+ const r=doc.createElementNS(W,'w:r');if(h){const rp=doc.createElementNS(W,'w:rPr');rp.appendChild(doc.createElementNS(W,'w:b'));r.appendChild(rp)}
+ const t=doc.createElementNS(W,'w:t');t.textContent=line;t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.appendChild(t);p.appendChild(r);return p}
+async function exportInPlace(){
+ const r=await window.__parseDocx(state.dx.ab),[ob]=splitF(r.text),[nb,nf]=splitF(editor.value),{ops,ins}=bodyOps(ob,nb);
+ applyOps(r.nodes,ops);
+ if(ins){let ref=null;for(const p of r.paras)if(p.s<=ins.at)ref=p;if(!ref)ref=r.paras[r.paras.length-1];let at=ref.el;for(const ln of ins.lines){const np=mkP(r.doc,ln);at.parentNode.insertBefore(np,at.nextSibling);at=np}}
+ const ser=d=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+new XMLSerializer().serializeToString(d);
+ r.zip.file('word/document.xml',ser(r.doc));
+ const nl={};nf.split('\n').forEach(l=>{const m=l.match(/^\[\^(\d+)\]:\s?(.*)$/);if(m)nl[m[1]]=m[2]});
+ for(const [file,end] of [['word/footnotes.xml',false],['word/endnotes.xml',true]]){const f=r.zip.file(file);if(!f)continue;const d=new DOMParser().parseFromString(await f.async('string'),'application/xml');let ch=false;
+  for(const fn of r.fns.filter(x=>!!x.end===end)){const nt=nl[fn.n];if(nt===undefined||nt===fn.text)continue;const el=[...d.getElementsByTagName('*')].find(e=>e.localName===(end?'endnote':'footnote')&&e.getAttribute('w:id')===fn.id);if(!el)continue;
+   const nodes=[];let o=0;for(const e of el.getElementsByTagName('*'))if(e.localName==='t'){nodes.push({el:e,s:o,e:o+e.textContent.length});o+=e.textContent.length}
+   const full=nodes.map(x=>x.el.textContent).join(''),lead=full.length-full.trimStart().length;applyOps(nodes,lineOps(full.trim(),nt,lead));ch=true}
+  if(ch)r.zip.file(file,ser(d))}
+ const blob=await r.zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
+ triggerDownload(blob,(docTitle.value.trim()||'manuscript').replace(/[^\w\u0600-\u06FF-]+/g,'_')+'_edited.docx');showToast('Exported with the original formatting kept. Only your word changes were applied.')}
+const _ex=executeFileExport;
+executeFileExport=async function(){if(document.getElementById('exportFormat').value!=='docx'||!state.dx)return _ex();try{await exportInPlace()}catch(e){console.warn(e);showToast('Format-safe export failed ('+e.message+'). Using basic export.');return _ex()}};
+
+/* ===== AUTOMATIC INDEXES BUILT INTO THE DOCUMENT ===== */
+const cutIdx=t=>{const m=t.search(/\n\n(?:BIBLIOGRAPHY|INDEX OF (?:NAMES|PLACES|TOPICS))\n/);return m<0?t:t.slice(0,m)};
+const pgs=v=>[...v].sort((a,b)=>(parseFloat(a)||0)-(parseFloat(b)||0)).join(', ');
+const toLines=m=>[...m.entries()].sort((a,b)=>a[0].replace(/^(the|al-)\s*/i,'').localeCompare(b[0].replace(/^(the|al-)\s*/i,''),undefined,{sensitivity:'base'})).map(([k,v])=>k+', '+pgs(v));
+function bibMap(t){const m=new Map(),L=(state.fn&&state.fn.length?state.fn:[]).concat([...t.matchAll(/^\s*\[\^(\d+)\]:\s+(.+)$/gm)].map(x=>({i:x.index,text:x[2]})));L.forEach(f=>{if(/qur|surah/i.test(f.text))return;const k=f.text.split(/,\s*(?:vol|p\.|pp\.|\()/i)[0].replace(/[.\s]+$/,'');if(k.length>2&&k.length<150){if(!m.has(k))m.set(k,new Set());m.get(k).add(pg(f.i))}});return m}
+async function topicMap(t,set){const m=new Map(),ch=[];for(let i=0;i<t.length&&ch.length<80;i+=1800)ch.push({i,c:t.slice(i,i+1800)});const B=[];for(let i=0;i<ch.length;i+=4)B.push(ch.slice(i,i+4));
+ const sys='You build the subject index of an Ahmadiyya book. For the excerpts (each labelled [Page N]) give up to 2 index entries per excerpt: concise 2 to 5 word phrases naming the specific matter, as in a book index, for example "Promised Messiah\'s meeting with Maulvi Muhammad Husain" or "Prophecy about Lekh Ram". Never a single word and never a bare title like "Promised Messiah". Use only the excerpts. Reply ONLY with a JSON array: [{"topic":"...","page":"N"}].';
+ let d=0,qi=0;const t0=performance.now(),w=async()=>{while(qi<B.length){const b=B[qi++];try{const r=await retry(()=>llm(sys,b.map(x=>'[Page '+pg(x.i)+'] '+x.c).join('\n\n'))),j=(r||'').match(/\[[\s\S]*\]/);for(const o of JSON.parse(j[0])){const tp=String(o.topic||'').trim();if(tp.split(/\s+/).length<2)continue;const k=tp.toLowerCase(),e=m.get(k)||{n:tp,p:new Set()};e.p.add(String(o.page));m.set(k,e)}}catch(e){}
+  d++;set(10+85*d/B.length,'Reading section group '+d+' of '+B.length,sec((performance.now()-t0)/d*(B.length-d))+' remaining (estimate)')}};
+ await Promise.all([w(),w(),w()]);const o=new Map();for(const e of m.values())o.set(e.n,e.p);return{map:o,cov:ch.length*1800<t.length}}
+function putSection(title,lines){const v=editor.value,[b,f]=splitF(v),re=new RegExp('\\n\\n'+title+'\\n[\\s\\S]*?(?=\\n\\n(?:BIBLIOGRAPHY|INDEX OF (?:NAMES|PLACES|TOPICS))\\n|$)'),sec=lines.length?'\n\n'+title+'\n'+lines.join('\n'):'';const nb=re.test(b)?b.replace(re,sec):b.replace(/\s+$/,'')+sec;editor.value=nb+(f?SPm+f:'');updateCounts()}
+function openIdx2(){show('Build Index (inserted into your document)','<div style="font-size:11.5px;color:#587291">Each index is written into the document itself, after the main text, and replaced if you build it again. Names, places and the bibliography are built locally. Topics use your AI (switch AI on).</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-primary" data-k="all">Insert ALL</button><button type="button" class="btn" data-k="b">Bibliography</button><button type="button" class="btn" data-k="n">Index of Names</button><button type="button" class="btn" data-k="p">Index of Places</button><button type="button" class="btn" data-k="t">Index of Topics (AI)</button></div><div id="io"></div>');
+ $('upB').querySelectorAll('button[data-k]').forEach(bt=>bt.onclick=async()=>{const k=bt.dataset.k,kinds=k=='all'?['b','n','p','t']:[k],T=performance.now(),t=cutIdx(splitF(editor.value)[0]),set=(p,l,x)=>{$('io').innerHTML='<div class="upc"><div>'+esc(l)+'</div><div style="height:10px;background:#E8F0F9;border-radius:5px;overflow:hidden"><div style="height:10px;width:'+p+'%;background:#0A3B66"></div></div><div style="font-family:monospace">'+Math.round(p)+'%'+(x?' · '+esc(x):'')+'</div></div>'},res={};let note='';
+  try{for(const x of kinds){set(5,'Building '+x+'...');await tk0();
+   if(x=='b')res.b=['BIBLIOGRAPHY',toLines(bibMap(t))];if(x=='n')res.n=['INDEX OF NAMES',toLines(await namesAll(t,p=>set(5+60*p,'Finding names...')))];if(x=='p')res.p=['INDEX OF PLACES',toLines(places(t))];
+   if(x=='t'){const c=aic();if(!c.k||!c.on){note='Topics skipped: switch AI on and add a key.';continue}const r=await topicMap(t,set);res.t=['INDEX OF TOPICS',toLines(r.map)];if(r.cov)note='Topics were built from the first part of a long file.'}}
+  const keep=editor.value;pushSnapshot('Before inserting index');for(const x of ['b','n','p','t'])if(res[x])putSection(res[x][0],res[x][1]);
+  $('io').innerHTML='<div class="upc ok"><b>Done in '+sec(performance.now()-T)+'.</b> '+Object.values(res).map(r=>esc(r[0])+': '+r[1].length+' entries').join(' · ')+'<div>'+esc(note)+'</div><div>Scroll to the end of the document to see them. Check them before exporting.</div></div>'}catch(e){$('io').innerHTML='<div class="upc bad">Could not build: '+esc(e.message)+'</div>'}})}
+window.__idx=openIdx2;ib.onclick=openIdx2;
 })();
 </script>
 
