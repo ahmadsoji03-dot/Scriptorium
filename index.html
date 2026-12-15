@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Al-Islam Digital Editorial &amp; Shahid Thesis Studio</title>
+  <title>Scriptorium</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Nastaliq+Urdu:wght@400;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -155,7 +155,7 @@
   <header>
     <div class="brand">
       <span class="brand-title">Scriptorium</span>
-      <span class="brand-sub">Editorial &amp; Thesis Studio</span>
+      
     </div>
     <div class="header-actions">
       <span class="api-status-pill" id="apiModeBadge">Fallback Gateway Mode</span>
@@ -501,11 +501,11 @@
   <script>
     const DEFAULT_PUBLICATIONS = [
       { id: 'book_search', name: 'Book Search (Books, Chapters & Footnotes)', domain: 'books', kind: 'book_search', books: [], enabled: true },
-      { id: 'alislam', name: 'Al-Islam.org', domain: 'alislam.org', kind: 'publication', enabled: true },
+      { id: 'alislam', name: 'alislam.org', domain: 'alislam.org', kind: 'publication', enabled: true },
       { id: 'alhakam', name: 'Al Hakam', domain: 'alhakam.org', kind: 'publication', enabled: true },
       { id: 'alfazl', name: 'Al-Fazl', domain: 'alfazl.com', kind: 'publication', enabled: true },
       { id: 'review', name: 'The Review of Religions', domain: 'reviewofreligions.org', kind: 'publication', enabled: true },
-      { id: 'arabic', name: 'Arabic Archives (Al-Islam / Al-Taqwa)', domain: 'alislam.org/arabic', kind: 'publication', enabled: true }
+      { id: 'arabic', name: 'Arabic Archives (alislam.org / Al-Taqwa)', domain: 'alislam.org/arabic', kind: 'publication', enabled: true }
     ];
     let state = {
       lang: localStorage.getItem('qs_lang') || 'en',
@@ -513,7 +513,7 @@
       geminiKey: localStorage.getItem('qs_gemini_key') || '',
       geminiGrounding: localStorage.getItem('qs_gemini_grounding') !== 'false',
       restrictToPubs: localStorage.getItem('qs_restrict_pubs') === 'true',
-      publications: JSON.parse(localStorage.getItem('qs_publications') || 'null') || DEFAULT_PUBLICATIONS,
+      publications: (JSON.parse(localStorage.getItem('qs_publications') || 'null') || DEFAULT_PUBLICATIONS).map(p => ({ ...p, name: /^al[- ]?islam(\.org)?$/i.test(p.name || '') ? 'alislam.org' : String(p.name || '').replace(/Al-Islam/gi, 'alislam.org'), domain: String(p.domain || '').replace(/al-islam\.org/gi, 'alislam.org') })),
       queue: [], undoStack: [], redoStack: [], factReport: [], appliedLog: []
     };
     const editor = document.getElementById('editor');
@@ -554,7 +554,7 @@
     document.getElementById('restrictToPubsCheckbox').checked = state.restrictToPubs;
     document.getElementById('langSelect').value = state.lang;
     updateApiBadge();
-    function detLang(t){t=String(t||'').normalize('NFC');const ar=(t.match(/[\u0600-\u06FF]/g)||[]).length;if(ar>=Math.max(5,t.length*.15))return /[ٹڈڑںےگچپژۂۓھہ]/.test(t)?'ur':'ar';if(/[\u1EB9\u1ECD\u1E63\u1EB8\u1ECC\u1E62]/.test(t))return 'yo';return 'en'}
+    function detLang(t){t=String(t||'').normalize('NFC');const ar=(t.match(/[\u0600-\u06FF]/g)||[]).length;if(ar>=Math.max(5,(t.match(/\p{L}/gu)||[]).length*.5))return /[ٹڈڑںےگچپژۂۓھہ]/.test(t)?'ur':'ar';if(/[\u1EB9\u1ECD\u1E63\u1EB8\u1ECC\u1E62]/.test(t))return 'yo';return 'en'}
 function getLangName(code) {
       return ({ en: 'English', ur: 'Urdu (اردو)', ar: 'Arabic (العربية)', yo: 'Yorùbá' })[code] || 'English';
     }
@@ -2861,7 +2861,7 @@ header{background:linear-gradient(95deg,#072F54,#0D4B82 55%,#1565AC)!important;b
 <script>
 (function(){
 const $=id=>document.getElementById(id), esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-state.pb=[];state.fn=[];
+state.pb=[];state.fn=[];state.publications.forEach(p=>{if(/^al-?islam\.org$/i.test(p.name))p.name='alislam.org';if(/al-islam\.org/i.test(p.domain||''))p.domain=p.domain.replace(/al-islam\.org/i,'alislam.org')});saveLocal();
 const md=document.createElement('div');md.className='modal-backdrop';
 md.innerHTML='<div class="modal-box wide"><div style="display:flex;justify-content:space-between;align-items:center"><strong id="upT" style="font-size:18px;font-family:Georgia,serif"></strong><button type="button" class="btn btn-xs" id="upX">Close</button></div><div id="upB" style="display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow-y:auto"></div></div>';
 document.body.appendChild(md);$('upX').onclick=()=>md.classList.remove('open');
@@ -3012,8 +3012,8 @@ async function quran(s,v,claim,e,nameS){e=e&&e>=v?e:v;claim=(claim||'').trim();
   if(cov!==null&&cov>=.35)return{v:'match',r:'The wording matches the verse (quoted or closely paraphrased). '+shown};
   return{v:'unverified',r:'The reference is valid, but few words overlap, so I cannot tell without AI whether your sentence paraphrases these verses. Add an AI key (AI Key button) to check paraphrases.'+sug+' '+shown}
  }catch(x){return{v:'unverified',r:'Reference is valid (Surah '+SN[s-1]+', '+v+(e>v?'–'+e:'')+'), but the online Quran service could not be reached to compare the text. This check needs an internet connection.'}}}
-async function check(f){const q=parseQ(f.text),sf=stylef(f.text);let res={v:'unverified',r:'Not a Quran reference. Spelling and style were checked; confirm the content in the book itself (use the Al-Islam link).'};
- if(q)res=await quran(q.s,q.v,f.claim,q.e,q.nameS);else if(BOOKS.some(b=>f.text.toLowerCase().replace(/[^a-z]/g,'').includes(b.toLowerCase().replace(/[^a-z]/g,''))))res={v:'unverified',r:'Known Promised Messiah book. Confirm the page against the Al-Islam copy.'};
+async function check(f){const q=parseQ(f.text),sf=stylef(f.text);let res={v:'unverified',r:'Not a Quran reference. Spelling and style were checked; confirm the content in the book itself (use the alislam.org link).'};
+ if(q)res=await quran(q.s,q.v,f.claim,q.e,q.nameS);else if(BOOKS.some(b=>f.text.toLowerCase().replace(/[^a-z]/g,'').includes(b.toLowerCase().replace(/[^a-z]/g,''))))res={v:'unverified',r:'Known Promised Messiah book. Confirm the page against the alislam.org copy.'};
  return{...res,flags:sf.flags,fixed:sf.fixed!==f.text?sf.fixed:''}}
 let RES=[];const lib=t=>/qur|surah/i.test(t)?'https://new.alislam.org/library/quran':/bukhari|muslim|tirmidhi|dawud|nasai|majah|hadith/i.test(t)?'https://new.alislam.org/library/ahadith':'https://new.alislam.org/library';window.__cp=k=>{try{navigator.clipboard.writeText(RES[k].f.text)}catch(e){}};
 const kw=s=>String(s||'').replace(/\[\^?\d+\]/g,'').replace(/\s+/g,' ').trim().split(' ').slice(0,14).join(' ');
@@ -3035,14 +3035,14 @@ function refInner(n){const x=__LK[n],K=refKind(x.text,OV()[tk(x.text)]),E=encode
  const a=(h,l,m)=>'<a class="source-link" target="_blank" rel="noopener" href="'+h+'" onclick="__cpv('+n+',\''+m+'\')">'+l+'</a>';
  const G=s=>'https://www.google.com/search?q='+s,um=x.text.match(/https?:\/\/[^\s)\]>"']+/),dm=x.text.match(/\b10\.\d{4,9}\/[^\s"<>]+/);
  let N,L;
- if(K==='quran'){N='Quran: opens the Al-Islam Quran.';L=[a('https://new.alislam.org/library/quran','Open Al-Islam Quran (keynotes copied)','k')]}
- else if(K==='ahm'){N='Ahmadiyya literature: opens the Al-Islam Library.';L=[a('https://new.alislam.org/library','Open Al-Islam Library (keynotes copied)','k')]}
- else if(K==='hadith'){N='Hadith book. Not Ahmadiyya literature, so it is not on Al-Islam.';L=[a('https://sunnah.com/search?q='+q,'Search Sunnah.com (keynotes copied)','k'),a(G(q+'+hadith'),'Search the web','k')]}
- else if(K==='per'){const p=PER.find(p=>p[0].test(x.text))||PER[3];N=p[2]+' is a periodical. It is not in the Al-Islam Library, so this searches its own archive.';
+ if(K==='quran'){N='Quran: opens the alislam.org Quran.';L=[a('https://new.alislam.org/library/quran','Open alislam.org Quran (keynotes copied)','k')]}
+ else if(K==='ahm'){N='Ahmadiyya literature: opens the alislam.org Library.';L=[a('https://new.alislam.org/library','Open alislam.org Library (keynotes copied)','k')]}
+ else if(K==='hadith'){N='Hadith book. Not Ahmadiyya literature, so it is not on alislam.org.';L=[a('https://sunnah.com/search?q='+q,'Search Sunnah.com (keynotes copied)','k'),a(G(q+'+hadith'),'Search the web','k')]}
+ else if(K==='per'){const p=PER.find(p=>p[0].test(x.text))||PER[3];N=p[2]+' is a periodical. It is not in the alislam.org Library, so this searches its own archive.';
   L=[p[1]?a(G('site:'+p[1]+'+'+q),'Search '+p[1]+' (keynotes copied)','k'):a(G(q),'Search the web (keynotes copied)','k'),p[1]?a('https://www.'+p[1],'Open '+p[1],'k'):'',a('https://archive.org/search?query='+t,'Archive.org (old issues)','k')]}
- else{N='Not the Quran, an Ahmadiyya book or a Muslim periodical, so Al-Islam is skipped. For journals, articles and older publications use the sites below.';
+ else{N='Not the Quran, an Ahmadiyya book or a Muslim periodical, so alislam.org is skipped. For journals, articles and older publications use the sites below.';
   L=[um?a(um[0].replace(/[.,;]+$/,''),'Open the link in the reference','r'):dm?a('https://doi.org/'+dm[0].replace(/[.,;]+$/,''),'Open DOI','r'):'',a('https://scholar.google.com/scholar?q='+t,'Google Scholar (reference copied)','r'),a('https://www.jstor.org/action/doBasicSearch?Query='+t,'JSTOR','r'),a('https://babel.hathitrust.org/cgi/ls?q1='+t,'HathiTrust (old books)','r'),a('https://archive.org/search?query='+t,'Archive.org','r'),a('https://www.google.com/search?tbm=bks&q='+t,'Google Books','r'),a(G(t),'Search the web','r')]}
- return (K==='quran'?'':'<label style="font-size:11.5px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" '+(K==='ahm'?'checked ':'')+'onchange="__ahm('+n+',this.checked)"> This is Ahmadiyya literature (show Al-Islam)</label>')+'<div style="font-size:11.5px;color:#587291"><b>'+N+'</b></div><div style="display:flex;gap:5px;flex-wrap:wrap">'+L.join('')+(x.claim?'<button type="button" class="btn btn-xs" onclick="__cpv('+n+',\'q\')">Copy full quote</button>':'')+'<button type="button" class="btn btn-xs" onclick="__cpv('+n+',\'r\')">Copy reference</button></div>'}
+ return (K==='quran'?'':'<label style="font-size:11.5px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" '+(K==='ahm'?'checked ':'')+'onchange="__ahm('+n+',this.checked)"> This is Ahmadiyya literature (show alislam.org)</label>')+'<div style="font-size:11.5px;color:#587291"><b>'+N+'</b></div><div style="display:flex;gap:5px;flex-wrap:wrap">'+L.join('')+(x.claim?'<button type="button" class="btn btn-xs" onclick="__cpv('+n+',\'q\')">Copy full quote</button>':'')+'<button type="button" class="btn btn-xs" onclick="__cpv('+n+',\'r\')">Copy reference</button></div>'}
 
 const card=(x,r,k)=>'<div class="upc '+(r?(r.flags.length||r.v=='mismatch'?'bad':r.v=='match'?'ok':'warn'):'')+'"><div><b>Footnote '+x.n+'</b> · Page '+esc(pg(x.i))+(r?' · <b>'+r.v.toUpperCase()+'</b>':'')+'</div><div><i>Text:</i> '+esc(x.claim)+'</div><div><i>Reference:</i> '+esc(x.text)+'</div>'+(r?'<div>'+esc(r.r)+'</div>'+r.flags.map(y=>'<div>⚑ '+esc(y)+'</div>').join('')+(r.fixed?'<div><b>Corrected:</b> '+esc(r.fixed)+' <button type="button" class="btn btn-xs btn-primary" onclick="__fix('+k+')">Apply fix</button></div>':''):'')+'<div><button type="button" class="btn btn-xs" onclick="__loc('+k+',\'t\')">Locate text</button> <button type="button" class="btn btn-xs" onclick="__loc('+k+',\'r\')">Locate reference</button> '+refLinks(x)+'</div><div style="margin-top:5px"><button type="button" class="btn btn-xs btn-primary" onclick="__up('+k+')">Send up &amp; verify in book</button></div></div>';
 window.__fix=k=>{const x=RES[k],f=x.f,r=x.r,p=editor.value.lastIndexOf(f.text);if(p<0){showToast('Could not find that footnote text in the file.');return}pushSnapshot('Reference style fix');editor.value=editor.value.slice(0,p)+r.fixed+editor.value.slice(p+f.text.length);updateCounts();x.f={...f,text:r.fixed};r.fixed='';r.flags=[];renderFl();showToast('Footnote corrected.')};
@@ -3096,7 +3096,7 @@ kb.onclick=()=>{const c=aic();show('AI Provider (replaces Gemini)','<div style="
 let CI=null;const tk0=()=>new Promise(r=>setTimeout(r));
 function prog(title){show(title,'<div class="upc"><div id="pgl"></div><div style="height:10px;background:#E8F0F9;border-radius:5px;overflow:hidden"><div id="pgb" style="height:10px;width:0;background:#0A3B66;transition:width .15s"></div></div><div id="pgt" style="font-family:monospace"></div></div>');return(p,l,t)=>{if(!$('pgb'))return;$('pgb').style.width=p+'%';$('pgl').textContent=l;$('pgt').textContent=Math.round(p)+'%'+(t?' · '+t:'')}}
 const sec=ms=>(ms/1000).toFixed(3)+' s';
-async function retry(f){for(let n=0;;n++){try{return await f()}catch(e){if(n<2&&/rate|429|limit|overload|busy/i.test(e.message))await new Promise(r=>setTimeout(r,1500*(n+1)));else throw e}}}
+async function retry(f){for(let n=0;;n++){try{return await f()}catch(e){if(n<4&&/rate|429|limit|overload|busy/i.test(e.message))await new Promise(r=>setTimeout(r,2000*(n+1)));else throw e}}}
 async function ask(q){const c0=aic();if(!c0.k||!c0.on)return askLocal(q);
  const set=prog('Answer from your file'),T=performance.now();set(3,'Searching your file...');await tk0();
  const t=editor.value,key=t.length+t.slice(0,40);if(!CI||CI.k!==key){CI={k:key,ch:[]};for(let i=0;i<t.length;i+=1500){const c=t.slice(i,i+1500);CI.ch.push({i,c,l:c.toLowerCase()})}}
@@ -3230,7 +3230,7 @@ document.addEventListener('click',e=>{const x=e.target.closest('[data-sx]');if(x
 document.addEventListener('change',e=>{if(e.target.dataset.sc){const s=SRC.find(s=>s.id==e.target.dataset.sc);if(s)s.on=e.target.checked;renderLib()}});
 async function readUrl(u){let r;try{r=await fetch('https://r.jina.ai/'+u,{headers:{Accept:'text/plain','X-With-Shadow-Dom':'true'}});if(!r.ok)throw 0}catch(x){r=await fetch('https://r.jina.ai/'+u,{headers:{Accept:'text/plain'}});if(!r.ok)throw 0}
  let t=await r.text();const pt=t.match(/^Published Time:\s*(.+)$/m),m=t.match(/^Title:\s*(.+)$/m);t=t.replace(/^(Title|URL Source|Published Time):.*\n/gm,'').replace(/^Markdown Content:\n/m,'').replace(/^Warning:.*$/gm,'').trim();if(nw(t)<80)throw 0;return{title:m?m[1].trim():u,text:t,date:pt?pt[1].trim():''}}
-const more=q=>{const E=encodeURIComponent(q),L=(u,t)=>'<a class="source-link" target="_blank" rel="noopener" href="'+u+E+'">'+t+'</a>';return'<div style="margin-top:7px;font-size:11.5px"><b>Not the right book, or not listed? Look for it elsewhere</b> (then paste its link above, or download the PDF and use "Add file"):<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">'+L('https://www.google.com/search?q=','Web search')+L('https://www.google.com/search?tbm=bks&q=','Google Books')+L('https://babel.hathitrust.org/cgi/ls?q1=','HathiTrust')+L('https://openlibrary.org/search?q=','Open Library')+L('https://search.worldcat.org/search?q=','WorldCat')+'<a class="source-link" target="_blank" rel="noopener" href="https://new.alislam.org/library" onclick="copyNow('+JSON.stringify(q).replace(/"/g,'&quot;')+')">Al-Islam Library (title copied)</a></div></div>'};
+const more=q=>{const E=encodeURIComponent(q),L=(u,t)=>'<a class="source-link" target="_blank" rel="noopener" href="'+u+E+'">'+t+'</a>';return'<div style="margin-top:7px;font-size:11.5px"><b>Not the right book, or not listed? Look for it elsewhere</b> (then paste its link above, or download the PDF and use "Add file"):<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">'+L('https://www.google.com/search?q=','Web search')+L('https://www.google.com/search?tbm=bks&q=','Google Books')+L('https://babel.hathitrust.org/cgi/ls?q1=','HathiTrust')+L('https://openlibrary.org/search?q=','Open Library')+L('https://search.worldcat.org/search?q=','WorldCat')+'<a class="source-link" target="_blank" rel="noopener" href="https://new.alislam.org/library" onclick="copyNow('+JSON.stringify(q).replace(/"/g,'&quot;')+')">alislam.org Library (title copied)</a></div></div>'};
 async function slFind(){const q=$('slQ').value.trim(),R=$('slRes');if(!q)return;
  if(!/\s/.test(q)&&(/^https?:\/\//i.test(q)||/^www\./i.test(q)||/\.[a-z]{2,}(\/|$)/i.test(q))){const u=/^https?:/i.test(q)?q:'https://'+q;PEND=u;R.textContent='Reading the link…';
   try{const r=await readUrl(u);R.innerHTML=okMsg(addSrc({kind:'url',title:r.title,url:u,text:r.text}))}
@@ -3708,46 +3708,163 @@ function bodyOps(ob,nb){const A=ob.split('\n'),B=nb.split('\n'),ops=[];let ins=n
 const WNS='http://schemas.openxmlformats-officedocument.wordprocessingml.2006/main'.replace('officedocument.wordprocessingml.2006','officeDocument/2006/wordprocessingml').replace('schemas.openxmlformats-','schemas.openxmlformats.');
 const SPm='\n\n--- FOOTNOTES ---\n',splitF=t=>{const i=t.indexOf(SPm);return i<0?[t,'']:[t.slice(0,i),t.slice(i+SPm.length)]};
 const HEAD=/^(BIBLIOGRAPHY|INDEX OF NAMES|INDEX OF PLACES|INDEX OF TOPICS)$/;
-function mkP(doc,line){const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',p=doc.createElementNS(W,'w:p');if(!line)return p;const h=HEAD.test(line);
- if(h){const pp=doc.createElementNS(W,'w:pPr'),pb=doc.createElementNS(W,'w:pageBreakBefore');pp.appendChild(pb);p.appendChild(pp)}
+function mkP(doc,line){const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',p=doc.createElementNS(W,'w:p');if(!line)return p;const lt=/^[A-Z#]$/.test(line),h=HEAD.test(line)||lt||BCAT.some(c=>c[1]===line);
+ if(HEAD.test(line)){const pp=doc.createElementNS(W,'w:pPr'),pb=doc.createElementNS(W,'w:pageBreakBefore');pp.appendChild(pb);p.appendChild(pp)}
  const r=doc.createElementNS(W,'w:r');if(h){const rp=doc.createElementNS(W,'w:rPr');rp.appendChild(doc.createElementNS(W,'w:b'));r.appendChild(rp)}
  const t=doc.createElementNS(W,'w:t');t.textContent=line;t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.appendChild(t);p.appendChild(r);return p}
+const XMLNS='http://www.w3.org/XML/1998/namespace',WNS2='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+function stripMarks(t){const spans=[];let out='',last=0;for(const m of t.matchAll(/(\*{1,2})(?=\S)([^*\n]+?)(?<=\S)\1/g)){out+=t.slice(last,m.index);const st=out.length;out+=m[2];spans.push({s:st,e:out.length,t:m[2]});last=m.index+m[0].length}out+=t.slice(last);return{text:out,spans}}
+const isIt=run=>{const p=[...run.children].find(c=>c.localName==='rPr'),i=p&&[...p.children].find(c=>c.localName==='i');return !!i&&!/^(0|false)$/i.test(i.getAttribute('w:val')||'')};
+function addIt(run,D){let p=[...run.children].find(c=>c.localName==='rPr');if(!p){p=D.createElementNS(WNS2,'w:rPr');run.insertBefore(p,run.firstChild)}if(isIt(run))return;
+ const put=(name,after)=>{const e=D.createElementNS(WNS2,'w:'+name);let ref=null;for(const c of p.children)if(after.includes(c.localName))ref=c;p.insertBefore(e,ref?ref.nextSibling:p.firstChild)};put('i',['rStyle','rFonts','b','bCs']);if(![...p.children].some(c=>c.localName==='iCs'))put('iCs',['rStyle','rFonts','b','bCs','i'])}
+function italicize(r,spans){const D=r.doc;for(const [s,e] of spans){const out=[];for(const n of r.nodes){if(n.e<=s||n.s>=e){out.push(n);continue}
+  const run=n.el.parentNode,t=n.el.textContent,a=Math.max(s,n.s)-n.s,b=Math.min(e,n.e)-n.s;
+  if(isIt(run)){out.push(n);continue}
+  if(a===0&&b===t.length){addIt(run,D);out.push(n);continue}
+  if([...run.children].filter(c=>c.localName!=='rPr').length!==1){out.push(n);continue}
+  const parts=[[t.slice(0,a),0],[t.slice(a,b),1],[t.slice(b),0]].filter(x=>x[0]),els=parts.map((x,ix)=>{if(ix===0)return run;const c=run.cloneNode(true),tt=[...c.children].find(y=>y.localName==='t');tt.textContent=x[0];tt.setAttributeNS(XMLNS,'xml:space','preserve');return c});
+  let anchor=run,pos=n.s;parts.forEach((x,ix)=>{const el=els[ix];if(ix>0){anchor.parentNode.insertBefore(el,anchor.nextSibling)}anchor=el;const tt=[...el.children].find(y=>y.localName==='t');if(ix===0){tt.textContent=x[0];tt.setAttributeNS(XMLNS,'xml:space','preserve')}if(x[1])addIt(el,D);out.push({el:tt,s:pos,e:pos+x[0].length});pos+=x[0].length})}
+ r.nodes=out}}
+function origSpans(ob,nb2,spans){const A=ob.split('\n'),offs=[];let o=0;for(const l of A){offs.push(o);o+=l.length+1}const starts=[];o=0;for(const l of nb2.split('\n')){starts.push(o);o+=l.length+1}const res=[];
+ for(const sp of spans){let L=0;while(L+1<starts.length&&starts[L+1]<=sp.s)L++;if(L>=A.length)continue;const col=sp.s-starts[L];let best=-1,bd=1e9,i=-1;while((i=A[L].indexOf(sp.t,i+1))>=0){if(Math.abs(i-col)<bd){bd=Math.abs(i-col);best=i}}if(best>=0)res.push([offs[L]+best,offs[L]+best+sp.t.length])}return res}
+function repairCols(r,ob){const m=ob.search(/^INDEX OF (?:NAMES|PLACES|TOPICS)$/m),body=[...r.doc.getElementsByTagName('*')].find(n=>n.localName==='body'),drop=sp=>{for(const c of [...sp.children])if(c.localName==='cols'&&+(c.getAttribute('w:num')||1)>1)sp.removeChild(c)};
+ for(const p of r.paras){const pPr=[...p.el.children].find(c=>c.localName==='pPr'),sp=pPr&&[...pPr.children].find(c=>c.localName==='sectPr');if(sp&&(m<0||p.s<m))drop(sp)}
+ if(m<0){const f=[...body.children].filter(n=>n.localName==='sectPr').pop();if(f)drop(f)}}
 async function exportInPlace(){
- const r=await window.__parseDocx(state.dx.ab),[ob]=splitF(r.text),[nb,nf]=splitF(editor.value),{ops,ins}=bodyOps(ob,nb);
- applyOps(r.nodes,ops);
- if(ins){let ref=null;for(const p of r.paras)if(p.s<=ins.at)ref=p;if(!ref)ref=r.paras[r.paras.length-1];let at=ref.el;for(const ln of ins.lines){const np=mkP(r.doc,ln);at.parentNode.insertBefore(np,at.nextSibling);at=np}}
- const ser=d=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+new XMLSerializer().serializeToString(d);
- r.zip.file('word/document.xml',ser(r.doc));
+ const r=await window.__parseDocx(state.dx.ab),[ob]=splitF(r.text),[nb0,nf]=splitF(editor.value),SB=stripMarks(nb0),nb=SB.text,{ops,ins}=bodyOps(ob,nb);
+ repairCols(r,ob);italicize(r,origSpans(ob,nb,SB.spans));applyOps(r.nodes,ops);
+ if(ins){let ref=null;for(const p of r.paras)if(p.s<=ins.at)ref=p;if(!ref)ref=r.paras[r.paras.length-1];let at=ref.el;const els=[];for(const ln of ins.lines){const np=mkP(r.doc,ln);at.parentNode.insertBefore(np,at.nextSibling);at=np;els.push(np)}
+  const W2=WNS2,D=r.doc,body=[...D.getElementsByTagName('*')].find(n=>n.localName==='body'),fin=[...body.children].filter(n=>n.localName==='sectPr').pop(),ihs=[];ins.lines.forEach((l,i)=>{if(/^(INDEX OF |BIBLIOGRAPHY$)/.test(l))ihs.push(i)});
+  const cols=(sp,num)=>{for(const c of [...sp.children])if(/^(headerReference|footerReference|type|cols|titlePg)$/.test(c.localName))sp.removeChild(c);
+   const ty=D.createElementNS(W2,'w:type');ty.setAttribute('w:val','continuous');const pz=[...sp.children].find(c=>c.localName==='pgSz');sp.insertBefore(ty,pz||sp.firstChild);
+   if(num>1){const cl=D.createElementNS(W2,'w:cols');cl.setAttribute('w:num',String(num));cl.setAttribute('w:space','425');const nx=[...sp.children].find(c=>/^(formProt|vAlign|noEndnote|textDirection|bidi|rtlGutter|docGrid)$/.test(c.localName));nx?sp.insertBefore(cl,nx):sp.appendChild(cl)}return sp};
+  const sect=(el,num)=>{let pPr=[...el.children].find(c=>c.localName==='pPr');if(!pPr){pPr=D.createElementNS(W2,'w:pPr');el.insertBefore(pPr,el.firstChild)}pPr.appendChild(cols(fin.cloneNode(true),num))};
+  ihs.forEach((h,k)=>{sect(els[h],1);const end=(k+1<ihs.length?ihs[k+1]:els.length)-1;const nc=/^BIBLIOGRAPHY$/.test(ins.lines[h])?2:3;if(k+1<ihs.length)sect(els[end],nc);else cols(fin,nc)})}
+ const ser=d=>{const x=new XMLSerializer().serializeToString(d).replace(/^<\?xml[^>]*\?>\s*/,'');if(new DOMParser().parseFromString(x,'application/xml').getElementsByTagName('parsererror').length)throw new Error('Generated XML was invalid');return E_DECL+'\n'+x};
+ await applyFormat(r,ser);await applyHeader(r,ob,ser);r.zip.file('word/document.xml',ser(r.doc));
  const nl={};nf.split('\n').forEach(l=>{const m=l.match(/^\[\^(\d+)\]:\s?(.*)$/);if(m)nl[m[1]]=m[2]});
  for(const [file,end] of [['word/footnotes.xml',false],['word/endnotes.xml',true]]){const f=r.zip.file(file);if(!f)continue;const d=new DOMParser().parseFromString(await f.async('string'),'application/xml');let ch=false;
-  for(const fn of r.fns.filter(x=>!!x.end===end)){const nt=nl[fn.n];if(nt===undefined||nt===fn.text)continue;const el=[...d.getElementsByTagName('*')].find(e=>e.localName===(end?'endnote':'footnote')&&e.getAttribute('w:id')===fn.id);if(!el)continue;
+  for(const fn of r.fns.filter(x=>!!x.end===end)){const nt0=nl[fn.n];if(nt0===undefined)continue;const sm=stripMarks(nt0),nt=sm.text;if(nt===fn.text&&!sm.spans.length)continue;const el=[...d.getElementsByTagName('*')].find(e=>e.localName===(end?'endnote':'footnote')&&e.getAttribute('w:id')===fn.id);if(!el)continue;
    const nodes=[];let o=0;for(const e of el.getElementsByTagName('*'))if(e.localName==='t'){nodes.push({el:e,s:o,e:o+e.textContent.length});o+=e.textContent.length}
-   const full=nodes.map(x=>x.el.textContent).join(''),lead=full.length-full.trimStart().length;applyOps(nodes,lineOps(full.trim(),nt,lead));ch=true}
-  if(ch)r.zip.file(file,ser(d))}
+   const full=nodes.map(x=>x.el.textContent).join(''),lead=full.length-full.trimStart().length;const fr={doc:d,nodes};italicize(fr,sm.spans.map(x=>{const k=full.indexOf(x.t);return k<0?null:[k,k+x.t.length]}).filter(Boolean));applyOps(fr.nodes,lineOps(full.trim(),nt,lead));ch=true}
+  if(scriptFonts(d,true))ch=true;if(ch)r.zip.file(file,ser(d))}
  const blob=await r.zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
  triggerDownload(blob,(docTitle.value.trim()||'manuscript').replace(/[^\w\u0600-\u06FF-]+/g,'_')+'_edited.docx');showToast('Exported with the original formatting kept. Only your word changes were applied.')}
+const E_DECL='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+async function basicDocx(text,title){const z=new JSZip(),e=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),rtl=state.lang==='ar'||state.lang==='ur';
+ z.file('[Content_Types].xml',E_DECL+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+ z.file('_rels/.rels',E_DECL+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ z.file('word/document.xml',E_DECL+'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+((title?title+'\n':'')+text).split('\n').map(l=>'<w:p>'+(rtl?'<w:pPr><w:bidi/></w:pPr>':'')+'<w:r>'+(rtl?'<w:rPr><w:rtl/></w:rPr>':'')+'<w:t xml:space="preserve">'+e(l)+'</w:t></w:r></w:p>').join('')+'</w:body></w:document>');
+ return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
+async function applyFormat(r,ser){const g=id=>$(id)?$(id).value:'';scriptFonts(r.doc,false);
+ {const mp={en:{left:2160,right:1152,top:1152,bottom:1152},ua:{left:1152,right:2160,top:1152,bottom:1152}}[g('fx_m')];if(mp)for(const e of r.doc.getElementsByTagName('*'))if(e.localName==='pgMar')for(const a in mp)e.setAttribute('w:'+a,String(mp[a]))}
+ if(g('fx_m')==='custom'){const tw=v=>String(Math.round(parseFloat(v)*567));for(const e of r.doc.getElementsByTagName('*'))if(e.localName==='pgMar')[['top','fx_t'],['bottom','fx_b'],['left','fx_l'],['right','fx_r']].forEach(([a,i])=>{const v=g(i);if(v!==''&&!isNaN(v))e.setAttribute('w:'+a,tw(v))})}
+ const font=g('fx_f'),ls=g('fx_s');if(!font&&!ls)return;const f=r.zip.file('word/styles.xml');if(!f)return;
+ const d=new DOMParser().parseFromString(await f.async('string'),'application/xml'),W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',dd=[...d.getElementsByTagName('*')].find(x=>x.localName==='docDefaults');if(!dd)return;
+ const ens=(par,n,end)=>{let c=[...par.children].find(x=>x.localName===n);if(!c){c=d.createElementNS(W,'w:'+n);end?par.appendChild(c):par.insertBefore(c,par.firstChild)}return c};
+ if(font){const rf=ens(ens(ens(dd,'rPrDefault',false),'rPr',false),'rFonts',false);['ascii','hAnsi','cs','eastAsia'].forEach(a=>rf.setAttribute('w:'+a,font));['asciiTheme','hAnsiTheme','cstheme','eastAsiaTheme'].forEach(a=>rf.removeAttribute('w:'+a))}
+ if(ls){const sp=ens(ens(ens(dd,'pPrDefault',true),'pPr',true),'spacing',true);sp.setAttribute('w:line',String(Math.round(parseFloat(ls)*240)));sp.setAttribute('w:lineRule','auto')}
+ r.zip.file('word/styles.xml',ser(d))}
+{const box=document.createElement('div');box.className='upc';box.innerHTML='<b>Formatting (optional)</b><div style="font-size:11.5px;color:#587291">"Keep" leaves your file exactly as it is. Choices are added on top; nothing else changes.</div><label>Margins <select id="fx_m" class="minimal-select"><option value="">Keep as in my file</option><option value="custom">Set margins (cm)</option></select></label><span id="fx_mm" style="display:none">Top <input id="fx_t" type="number" step="0.1" value="2.54" style="width:64px"> Bottom <input id="fx_b" type="number" step="0.1" value="2.54" style="width:64px"> Left <input id="fx_l" type="number" step="0.1" value="2.54" style="width:64px"> Right <input id="fx_r" type="number" step="0.1" value="2.54" style="width:64px"></span><label>Default font <select id="fx_f" class="minimal-select"><option value="">Keep as in my file</option><option>Times New Roman</option><option>Arial</option><option>Calibri</option><option>Cambria</option><option>Georgia</option></select></label><label>Line spacing <select id="fx_s" class="minimal-select"><option value="">Keep as in my file</option><option value="1">Single</option><option value="1.15">1.15</option><option value="1.5">1.5</option><option value="2">Double</option></select></label>';
+ $('exportChangesList').insertAdjacentElement('afterend',box);$('fx_m').onchange=()=>{$('fx_mm').style.display=$('fx_m').value==='custom'?'block':'none'}}
+async function applyHeader(r,ob,ser){const wantH=$('fx_h')&&$('fx_h').checked,wantN=$('fx_n')&&$('fx_n').checked;if(!wantH&&!wantN)return;
+ const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',D=r.doc,body=[...D.getElementsByTagName('*')].find(n=>n.localName==='body'),kids=()=>[...body.children],final=kids().filter(n=>n.localName==='sectPr').pop(),mkE=(n,a)=>{const e=D.createElementNS(W,'w:'+n);for(const k in(a||{}))e.setAttribute('w:'+k,a[k]);return e};
+ const rebuild=(sp,rid,keepType)=>{const old=[...sp.children],typ=old.find(x=>x.localName==='type'),en=old.filter(x=>x.localName==='endnotePr'),rest=old.filter(x=>!/^(headerReference|footerReference|type|titlePg|footnotePr|endnotePr)$/.test(x.localName)),keepRefs=rid?[]:old.filter(x=>/^(headerReference|footerReference)$/.test(x.localName)),tp=old.find(x=>x.localName==='titlePg');
+  while(sp.firstChild)sp.removeChild(sp.firstChild);keepRefs.forEach(x=>sp.appendChild(x));if(rid){const h=mkE('headerReference',{type:'default'});h.setAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','r:id',rid);sp.appendChild(h)}
+  if(wantN)sp.appendChild(mkE('footnotePr')).appendChild(mkE('numRestart',{val:'eachPage'}));else{const f=old.find(x=>x.localName==='footnotePr');if(f)sp.appendChild(f)}
+  en.forEach(x=>sp.appendChild(x));if(keepType){if(typ)sp.appendChild(typ)}else sp.appendChild(mkE('type',{val:'continuous'}));if(tp&&!rid)sp.appendChild(tp);rest.forEach(x=>sp.appendChild(x))};
+ if(wantH){
+  const line=i=>ob.slice(r.paras[i].s).split('\n')[0].trim(),pst=i=>{const p=[...r.paras[i].el.children].find(c=>c.localName==='pPr'),s=p&&[...p.children].find(c=>c.localName==='pStyle');return s?s.getAttribute('w:val')||'':''};
+  const CH=/^(?:chapter|ch\.)\s+([0-9]+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b\s*[:.\-–—]?\s*(.*)$/i,UN=/^(preface|introduction|conclusion|bibliography|foreword|index(?: of (?:names|places|topics))?)$/i,heads=[];
+  for(let i=0;i<r.paras.length;i++){const t=line(i);if(!t||t.length>140||/^toc/i.test(pst(i))||/(\t|\.{3,})\s*\d+\s*$/.test(t))continue;const m=t.match(CH);
+   if(m){let title=m[2].trim();if(!title)for(let j=i+1;j<r.paras.length&&j<i+4;j++){const u=line(j);if(u){if(u.length<120&&!CH.test(u))title=u;break}}heads.push({i,left:'Chapter '+m[1].replace(/^./,c=>c.toUpperCase()),right:title})}
+   else if(UN.test(t))heads.push({i,left:'',right:t.replace(/^./,c=>c.toUpperCase())})}
+  if(!heads.length)throw new Error('No "Chapter 1", "Introduction" or "Conclusion" headings were found, so no header could be made');
+  const x=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),rf=r.zip.file('word/_rels/document.xml.rels'),ct=r.zip.file('[Content_Types].xml');if(!rf||!ct)throw new Error('The Word file has no relationships part');
+  let rels=await rf.async('string'),types=await ct.async('string');
+  heads.forEach((h,k)=>{const nm='headerSc'+k;r.zip.file('word/'+nm+'.xml',E_DECL+'<w:hdr xmlns:w="'+W+'"><w:p><w:r><w:t xml:space="preserve">'+x(h.left)+'</w:t></w:r><w:r><w:ptab w:relativeTo="margin" w:alignment="center" w:leader="none"/></w:r><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple><w:r><w:ptab w:relativeTo="margin" w:alignment="right" w:leader="none"/></w:r><w:r><w:t xml:space="preserve">'+x(h.right)+'</w:t></w:r></w:p></w:hdr>');
+   rels=rels.replace('</Relationships>','<Relationship Id="rIdSc'+k+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="'+nm+'.xml"/></Relationships>');
+   types=types.replace('</Types>','<Override PartName="/word/'+nm+'.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/></Types>')});
+  r.zip.file('word/_rels/document.xml.rels',rels);r.zip.file('[Content_Types].xml',types);
+  const jobs=[];heads.forEach((h,k)=>{let j=h.i-1;while(j>=0&&r.paras[j].el.parentNode!==body)j--;if(j>=0)jobs.push({p:r.paras[j].el,rid:k>0?'rIdSc'+(k-1):null})});
+  for(const jb of jobs){let pPr=[...jb.p.children].find(c=>c.localName==='pPr');if(!pPr){pPr=mkE('pPr');jb.p.insertBefore(pPr,jb.p.firstChild)}let sp=[...pPr.children].find(c=>c.localName==='sectPr');const had=!!sp;if(!sp){sp=final.cloneNode(true);[...sp.children].filter(c=>c.localName==='cols').forEach(c=>sp.removeChild(c));pPr.appendChild(sp)}rebuild(sp,jb.rid,had)}
+  rebuild(final,'rIdSc'+(heads.length-1),true)}
+ else for(const sp of [...D.getElementsByTagName('*')].filter(n=>n.localName==='sectPr'&&n.parentNode&&(n.parentNode===body||n.parentNode.localName==='pPr')))rebuild(sp,null,true)}
+{const bx=$('fx_s').closest('label');bx.insertAdjacentHTML('afterend','<label><input type="checkbox" id="fx_h"> Header: chapter on the left, page number in the middle, chapter title on the right</label><label><input type="checkbox" id="fx_n"> Restart footnote numbers on every page</label>')}
+/* ===== COPY / WORD AUTOMARK / JAMIA ITALICS ===== */
+let LASTM={};
+const TTL={b:'Bibliography',n:'Index of Names',p:'Index of Places',t:'Index of Topics'};
+async function concDocx(rows){const z=new JSZip(),e=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),B='<w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/>',cell=t=>'<w:tc><w:tcPr><w:tcW w:w="4500" w:type="dxa"/></w:tcPr><w:p><w:r><w:t xml:space="preserve">'+e(t)+'</w:t></w:r></w:p></w:tc>';
+ z.file('[Content_Types].xml',E_DECL+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+ z.file('_rels/.rels',E_DECL+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ z.file('word/document.xml',E_DECL+'<w:document xmlns:w="'+WNS2+'"><w:body><w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/><w:tblBorders>'+B+'</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="4500"/><w:gridCol w:w="4500"/></w:tblGrid>'+rows.map(r=>'<w:tr>'+cell(r[0])+cell(r[1])+'</w:tr>').join('')+'</w:tbl><w:p/></w:body></w:document>');
+ return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
+const copyUI=res=>'<div class="upc"><b>Copy or use in Word</b><div style="font-size:11.5px;color:#587291">Word: References > Insert Index > AutoMark, then choose the AutoMark file (works for names and places, which appear word for word in the text).</div>'+Object.keys(res).map(k=>'<div><b>'+TTL[k]+'</b><textarea rows="5" readonly id="cp_'+k+'">'+esc(res[k][1].join('\n'))+'</textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-xs" data-cp="'+k+'">Copy</button>'+((k=='n'||k=='p')&&LASTM[k]?'<button type="button" class="btn btn-xs" data-am="'+k+'">Download Word AutoMark file</button>':'')+'</div></div>').join('')+'<button type="button" class="btn btn-xs btn-primary" id="cp_all">Copy all indexes</button></div>';
+function wireCopy(res){const q=$('io');q.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText($('cp_'+b.dataset.cp).value);showToast('Copied')});
+ q.querySelectorAll('[data-am]').forEach(b=>b.onclick=async()=>{const k=b.dataset.am;triggerDownload(await concDocx([...LASTM[k].keys()].sort().map(n=>[n,n])),'Word_AutoMark_'+TTL[k].replace(/\s/g,'_')+'.docx')});
+ $('cp_all')&&($('cp_all').onclick=()=>{navigator.clipboard.writeText(Object.keys(res).map(k=>TTL[k].toUpperCase()+'\n'+res[k][1].join('\n')).join('\n\n'));showToast('Copied all')})}
+const PUBS=BOOKS.concat(['Sahih al-Bukhari','Sahih Bukhari','Sahih Muslim','Sunan Abi Dawud','Sunan Abu Dawud','Jami at-Tirmidhi','Sunan at-Tirmidhi','Sunan an-Nasai','Sunan Ibn Majah','Musnad Ahmad','Muwatta Imam Malik','Mishkat al-Masabih','Kanzul Ummal','Tafsir-e-Kabir','Al-Hakam','Al-Badr','Al-Fazl','Review of Religions']);
+async function jamiaItalics(){const [b,f]=splitF(editor.value),segs=[];
+ if(state.dx){try{const r=await window.__parseDocx(state.dx.ab);let cur='';for(const n of r.nodes){if(isIt(n.el.parentNode))cur+=n.el.textContent;else{if(cur)segs.push(cur);cur=''}}if(cur)segs.push(cur)}catch(e){}}
+ const done=t=>segs.some(s=>s.includes(t)),esc2=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');let n=0,body=cutIdx(b);const tail=b.slice(body.length);
+ for(const P of PUBS){const re=new RegExp('(?<![*\\w])'+P.split(/[\s-]+/).map(esc2).join('[\\s-]+')+'(?![\\w*])','gi');body=body.replace(re,(m,off,all)=>{if(done(m))return m;n++;return '*'+m+'*'})}
+ const fl=f.split('\n').map(l=>{const m=l.match(/^(\[\^\d+\]:\s*)(.*)$/);if(!m)return l;let t=m[2];if(/^\*/.test(t)||/qur|surah/i.test(t.split(',')[0]))return l;
+  const pre=(t.match(/^(?:see|cf\.?|also|compare)\s+/i)||[''])[0],rest=t.slice(pre.length),seg=rest.split(',').map(x=>x.trim()),nx=seg[1]||'';
+  if(seg[0].length<3||seg[0].length>90||/\d|^ibid|^op\.?\s*cit|^loc\.?\s*cit/i.test(seg[0]))return l;
+  if(PUBS.some(P=>P.toLowerCase().replace(/[\s-]+/g,'')===seg[0].toLowerCase().replace(/[\s-]+/g,''))||/^(vol|p\.|pp\.|no\.|issue|kitab|bab|book|chapter|ch\.|hadith|part)/i.test(nx)){if(done(seg[0]))return l;n++;return m[1]+pre+rest.replace(seg[0],'*'+seg[0]+'*')}
+  const nz=x=>x.toLowerCase().replace(/[\s-]+/g,'');if(seg[1]&&!done(seg[1])&&PUBS.some(P=>nz(P)===nz(seg[1]))){n++;return m[1]+pre+rest.replace(seg[1],'*'+seg[1]+'*')}
+  return l}).join('\n');
+ pushSnapshot('Jamia italics');editor.value=body+tail+(f?SPm+fl:'');updateCounts();showToast(n?n+' publication name(s) marked for italics. They become real italics (title only) when you export; names already italic are left alone.':'No new publication names needed italics.')}
+const jb=document.createElement('button');jb.type='button';jb.className='btn';jb.textContent='Jamia Italics';jb.onclick=jamiaItalics;document.querySelector('.header-actions').prepend(jb);
 const _ex=executeFileExport;
-executeFileExport=async function(){if(document.getElementById('exportFormat').value!=='docx'||!state.dx)return _ex();try{await exportInPlace()}catch(e){console.warn(e);showToast('Format-safe export failed ('+e.message+'). Using basic export.');return _ex()}};
+executeFileExport=async function(){const fm=document.getElementById('exportFormat').value;if(fm!=='docx')return _ex();const nm=(docTitle.value.trim()||'manuscript').replace(/[^\w\u0600-\u06FF-]+/g,'_');
+ if(state.dx){try{await exportInPlace();return}catch(e){console.warn(e);show('Export problem','<div class="upc bad">The format-safe export could not finish: '+esc(e.message)+'. A plain Word copy was downloaded instead (formatting not kept). Please tell me this message.</div>')}}
+ triggerDownload(await basicDocx(editor.value,docTitle.value.trim()),nm+'.docx');showToast('Exported '+nm+'.docx')};
 
 /* ===== AUTOMATIC INDEXES BUILT INTO THE DOCUMENT ===== */
 const cutIdx=t=>{const m=t.search(/\n\n(?:BIBLIOGRAPHY|INDEX OF (?:NAMES|PLACES|TOPICS))\n/);return m<0?t:t.slice(0,m)};
 const pgs=v=>[...v].sort((a,b)=>(parseFloat(a)||0)-(parseFloat(b)||0)).join(', ');
-const toLines=m=>[...m.entries()].sort((a,b)=>a[0].replace(/^(the|al-)\s*/i,'').localeCompare(b[0].replace(/^(the|al-)\s*/i,''),undefined,{sensitivity:'base'})).map(([k,v])=>k+', '+pgs(v));
+const toLinesPlain=m=>[...m.entries()].sort((a,b)=>a[0].replace(/^(the|al-)\s*/i,'').localeCompare(b[0].replace(/^(the|al-)\s*/i,''),undefined,{sensitivity:'base'})).map(([k,v])=>k+', '+pgs(v));
+const lkey=k=>k.replace(/^(the|al-)\s*/i,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const toLines=m=>{const arr=[...m.entries()].sort((a,b)=>lkey(a[0]).localeCompare(lkey(b[0]),undefined,{sensitivity:'base'})),out=[];let cur='';for(const[k,v]of arr){const c=(lkey(k)[0]||'#').toUpperCase(),H=/[A-Z]/.test(c)?c:'#';if(H!==cur){if(cur)out.push('');out.push(H);cur=H}out.push(k+', '+pgs(v))}return out};
 function bibMap(t){const m=new Map(),L=(state.fn&&state.fn.length?state.fn:[]).concat([...t.matchAll(/^\s*\[\^(\d+)\]:\s+(.+)$/gm)].map(x=>({i:x.index,text:x[2]})));L.forEach(f=>{if(/qur|surah/i.test(f.text))return;const k=f.text.split(/,\s*(?:vol|p\.|pp\.|\()/i)[0].replace(/[.\s]+$/,'');if(k.length>2&&k.length<150){if(!m.has(k))m.set(k,new Set());m.get(k).add(pg(f.i))}});return m}
-async function topicMap(t,set){const m=new Map(),ch=[];for(let i=0;i<t.length&&ch.length<80;i+=1800)ch.push({i,c:t.slice(i,i+1800)});const B=[];for(let i=0;i<ch.length;i+=4)B.push(ch.slice(i,i+4));
- const sys='You build the subject index of an Ahmadiyya book. For the excerpts (each labelled [Page N]) give up to 2 index entries per excerpt: concise 2 to 5 word phrases naming the specific matter, as in a book index, for example "Promised Messiah\'s meeting with Maulvi Muhammad Husain" or "Prophecy about Lekh Ram". Never a single word and never a bare title like "Promised Messiah". Use only the excerpts. Reply ONLY with a JSON array: [{"topic":"...","page":"N"}].';
+async function topicMap(t,set){const m=new Map(),ch=[];for(let i=0;i<t.length&&ch.length<260;i+=1000)ch.push({i,c:t.slice(i,i+1000)});const B=[];for(let i=0;i<ch.length;i+=5)B.push(ch.slice(i,i+5));
+ const sys='You build the subject index of an Ahmadiyya book. For the excerpts (each labelled [Page N]) give 1 to 3 index entries per excerpt (one for every distinct event, meeting, prophecy, controversy, teaching, journey or person discussed): concise 2 to 5 word phrases naming the specific matter, as in a book index, for example "Promised Messiah\'s meeting with Maulvi Muhammad Husain" or "Prophecy about Lekh Ram". Never a single word and never a bare title like "Promised Messiah". Use only the excerpts. Reply ONLY with a JSON array: [{"topic":"...","page":"N"}].';
  let d=0,qi=0;const t0=performance.now(),w=async()=>{while(qi<B.length){const b=B[qi++];try{const r=await retry(()=>llm(sys,b.map(x=>'[Page '+pg(x.i)+'] '+x.c).join('\n\n'))),j=(r||'').match(/\[[\s\S]*\]/);for(const o of JSON.parse(j[0])){const tp=String(o.topic||'').trim();if(tp.split(/\s+/).length<2)continue;const k=tp.toLowerCase(),e=m.get(k)||{n:tp,p:new Set()};e.p.add(String(o.page));m.set(k,e)}}catch(e){}
   d++;set(10+85*d/B.length,'Reading section group '+d+' of '+B.length,sec((performance.now()-t0)/d*(B.length-d))+' remaining (estimate)')}};
- await Promise.all([w(),w(),w()]);const o=new Map();for(const e of m.values())o.set(e.n,e.p);return{map:o,cov:ch.length*1800<t.length}}
-function putSection(title,lines){const v=editor.value,[b,f]=splitF(v),re=new RegExp('\\n\\n'+title+'\\n[\\s\\S]*?(?=\\n\\n(?:BIBLIOGRAPHY|INDEX OF (?:NAMES|PLACES|TOPICS))\\n|$)'),sec=lines.length?'\n\n'+title+'\n'+lines.join('\n'):'';const nb=re.test(b)?b.replace(re,sec):b.replace(/\s+$/,'')+sec;editor.value=nb+(f?SPm+f:'');updateCounts()}
-function openIdx2(){show('Build Index (inserted into your document)','<div style="font-size:11.5px;color:#587291">Each index is written into the document itself, after the main text, and replaced if you build it again. Names, places and the bibliography are built locally. Topics use your AI (switch AI on).</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-primary" data-k="all">Insert ALL</button><button type="button" class="btn" data-k="b">Bibliography</button><button type="button" class="btn" data-k="n">Index of Names</button><button type="button" class="btn" data-k="p">Index of Places</button><button type="button" class="btn" data-k="t">Index of Topics (AI)</button></div><div id="io"></div>');
- $('upB').querySelectorAll('button[data-k]').forEach(bt=>bt.onclick=async()=>{const k=bt.dataset.k,kinds=k=='all'?['b','n','p','t']:[k],T=performance.now(),t=cutIdx(splitF(editor.value)[0]),set=(p,l,x)=>{$('io').innerHTML='<div class="upc"><div>'+esc(l)+'</div><div style="height:10px;background:#E8F0F9;border-radius:5px;overflow:hidden"><div style="height:10px;width:'+p+'%;background:#0A3B66"></div></div><div style="font-family:monospace">'+Math.round(p)+'%'+(x?' · '+esc(x):'')+'</div></div>'},res={};let note='';
+ await Promise.all([w(),w(),w()]);const o=new Map();for(const e of m.values())o.set(e.n,e.p);return{map:o,cov:ch.length*1000<t.length}}
+function putSection(title,lines){const [b,f]=splitF(editor.value),H='(BIBLIOGRAPHY|INDEX OF (?:NAMES|PLACES|TOPICS))',i=b.search(new RegExp('\\n\\n'+H+'\\n')),main=i<0?b:b.slice(0,i),map=new Map();
+ if(i>=0)for(const m of b.slice(i).matchAll(new RegExp('\\n\\n'+H+'\\n([\\s\\S]*?)(?=\\n\\n'+H+'\\n|$)','g')))map.set(m[1],m[2]);map.set(title,lines.join('\n'));
+ let out=main.replace(/\s+$/,'');for(const h of ['BIBLIOGRAPHY','INDEX OF NAMES','INDEX OF PLACES','INDEX OF TOPICS'])if(map.has(h))out+='\n\n'+h+'\n'+map.get(h);editor.value=out+(f?SPm+f:'');updateCounts()}
+const hasBib=t=>/^\s*(bibliography|select bibliography|references|works cited)\s*$/im.test(t);
+function openIdx2(){show('Build Index (inserted into your document)','<div style="font-size:11.5px;color:#587291">Each index is written into the document itself, after the main text, and replaced if you build it again. Names and places are built locally. Topics use your AI (switch AI on). The bibliography has its own button (Build Bibliography, under Shahid Thesis Style Guide).</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-primary" data-k="all">Insert ALL</button><button type="button" class="btn" data-k="n">Index of Names</button><button type="button" class="btn" data-k="p">Index of Places</button><button type="button" class="btn" data-k="t">Index of Topics (AI)</button></div><div id="io"></div>');
+ $('upB').querySelectorAll('button[data-k]').forEach(bt=>bt.onclick=async()=>{const k=bt.dataset.k,kinds=k=='all'?['n','p','t']:[k],T=performance.now(),t=cutIdx(splitF(editor.value)[0]),set=(p,l,x)=>{$('io').innerHTML='<div class="upc"><div>'+esc(l)+'</div><div style="height:10px;background:#E8F0F9;border-radius:5px;overflow:hidden"><div style="height:10px;width:'+p+'%;background:#0A3B66"></div></div><div style="font-family:monospace">'+Math.round(p)+'%'+(x?' · '+esc(x):'')+'</div></div>'},res={};let note='';
   try{for(const x of kinds){set(5,'Building '+x+'...');await tk0();
-   if(x=='b')res.b=['BIBLIOGRAPHY',toLines(bibMap(t))];if(x=='n')res.n=['INDEX OF NAMES',toLines(await namesAll(t,p=>set(5+60*p,'Finding names...')))];if(x=='p')res.p=['INDEX OF PLACES',toLines(places(t))];
-   if(x=='t'){const c=aic();if(!c.k||!c.on){note='Topics skipped: switch AI on and add a key.';continue}const r=await topicMap(t,set);res.t=['INDEX OF TOPICS',toLines(r.map)];if(r.cov)note='Topics were built from the first part of a long file.'}}
-  const keep=editor.value;pushSnapshot('Before inserting index');for(const x of ['b','n','p','t'])if(res[x])putSection(res[x][0],res[x][1]);
-  $('io').innerHTML='<div class="upc ok"><b>Done in '+sec(performance.now()-T)+'.</b> '+Object.values(res).map(r=>esc(r[0])+': '+r[1].length+' entries').join(' · ')+'<div>'+esc(note)+'</div><div>Scroll to the end of the document to see them. Check them before exporting.</div></div>'}catch(e){$('io').innerHTML='<div class="upc bad">Could not build: '+esc(e.message)+'</div>'}})}
+   if(x=='n'){const mp=await namesAll(t,p=>set(5+60*p,'Finding names...'));LASTM.n=mp;res.n=['INDEX OF NAMES',toLines(mp)]}if(x=='p'){const mp=places(t);LASTM.p=mp;res.p=['INDEX OF PLACES',toLines(mp)]}
+   if(x=='t'){const c=aic();if(!c.k||!c.on){note='Topics skipped: switch AI on and add a key.';continue}const r=await topicMap(t,set);LASTM.t=r.map;res.t=['INDEX OF TOPICS',toLines(r.map)];if(r.cov)note='Topics were built from the first part of a long file.'}}
+  const keep=editor.value;pushSnapshot('Before inserting index');for(const x of ['n','p','t'])if(res[x])putSection(res[x][0],res[x][1]);
+  $('io').innerHTML='<div class="upc ok"><b>Done in '+sec(performance.now()-T)+'.</b> '+Object.values(res).map(r=>esc(r[0])+': '+r[1].length+' entries').join(' · ')+'<div>'+esc(note)+'</div><div>Scroll to the end of the document to see them. Check them before exporting.</div></div>'+copyUI(res);wireCopy(res)}catch(e){$('io').innerHTML='<div class="upc bad">Could not build: '+esc(e.message)+'</div>'}})}
 window.__idx=openIdx2;ib.onclick=openIdx2;
+/* ===== BIBLIOGRAPHY AS ITS OWN 2-COLUMN SECTION; URDU AND ARABIC FONTS; MARGIN PRESETS ===== */
+function bibLines(){const o=[];for(const[c,lab]of BCAT){const a=BIB.filter(b=>b.cat===c&&b.inc);if(!a.length)continue;o.push(lab);bSorted(a).forEach(b=>o.push(bEnt(b)))}return o}
+bibText=()=>'BIBLIOGRAPHY\n'+bibLines().join('\n');
+$('bbIns').onclick=()=>{const L=bibLines();if(!L.length){showToast('Nothing is ticked to insert.');return}pushSnapshot('Bibliography');putSection('BIBLIOGRAPHY',L);bm.style.display='none';showToast('Bibliography placed in its own section at the end of your document. It exports in two columns.',7000)};
+$('bbCopy').onclick=()=>{copyNow(bibText());showToast('Bibliography copied.')};
+const SB=new Set('iCs caps smallCaps strike dstrike outline shadow emboss imprint noProof snapToGrid vanish webHidden color spacing w kern position sz szCs highlight u effect bdr shd fitText vertAlign rtl cs em lang eastAsianLayout specVanish oMath'.split(' '));
+const AFSZ=new Set('highlight u effect bdr shd fitText vertAlign rtl cs em lang eastAsianLayout specVanish oMath'.split(' '));
+function scriptFonts(doc,foot){const uf=($('fx_uf')||{}).value||'',af=($('fx_af')||{}).value||'';if(!uf&&!af)return false;
+ const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',half=id=>Math.round(parseFloat(($(id)||{}).value||16)*2),us=half(foot?'fx_ufs':'fx_us'),as=half(foot?'fx_afs':'fx_as');
+ const AR=/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/,UR=/[ٹڈڑںےگچپژھہکیۓۂ]/;let n=0;
+ for(const run of [...doc.getElementsByTagName('*')].filter(x=>x.localName==='r')){const tx=[...run.children].filter(c=>c.localName==='t').map(c=>c.textContent).join('');if(!AR.test(tx))continue;const ur=UR.test(tx),F=ur?uf:af,S=ur?us:as;if(!F||!(S>0))continue;
+  let rp=[...run.children].find(c=>c.localName==='rPr');if(!rp){rp=doc.createElementNS(W,'w:rPr');run.insertBefore(rp,run.firstChild)}
+  let rf=[...rp.children].find(c=>c.localName==='rFonts');if(!rf){rf=doc.createElementNS(W,'w:rFonts');const rs=[...rp.children].find(c=>c.localName==='rStyle');rp.insertBefore(rf,rs?rs.nextSibling:rp.firstChild)}rf.setAttribute('w:cs',F);rf.removeAttribute('w:cstheme');
+  let sz=[...rp.children].find(c=>c.localName==='szCs');if(!sz){sz=doc.createElementNS(W,'w:szCs');const at=[...rp.children].find(c=>AFSZ.has(c.localName));rp.insertBefore(sz,at||null)}sz.setAttribute('w:val',String(S));n++}
+ return n>0}
+{const lab=$('fx_s').closest('label');lab.insertAdjacentHTML('afterend',
+ '<label>Urdu font <select id="fx_uf" class="minimal-select"><option value="">Keep as in my file</option><option>Jameel Noori Nastaleeq</option></select> size <input id="fx_us" type="number" step="0.5" min="8" max="40" value="16" style="width:56px"> pt, footnotes <input id="fx_ufs" type="number" step="0.5" min="6" max="30" value="12" style="width:56px"> pt</label>'+
+ '<label>Arabic font <select id="fx_af" class="minimal-select"><option value="">Keep as in my file</option><option>Traditional Arabic</option><option>Khat-e-Manzoor</option></select> size <input id="fx_as" type="number" step="0.5" min="8" max="40" value="16" style="width:56px"> pt, footnotes <input id="fx_afs" type="number" step="0.5" min="6" max="30" value="12" style="width:56px"> pt</label>'+
+ '<div style="font-size:11px;color:#587291">Jamia guideline: Urdu Jameel Noori Nastaleeq and Arabic Traditional Arabic or Khat-e-Manzoor, 16 pt in the text and 12 pt in footnotes. These change only the Urdu and Arabic words. Your English text, margins and line spacing are not touched.</div>');
+ $('fx_m').insertAdjacentHTML('beforeend','<option value="en">Jamia guideline: English thesis (left 1.5 in, right 0.8 in, top and bottom 0.8 in)</option><option value="ua">Jamia guideline: Urdu or Arabic thesis (left 0.8 in, right 1.5 in, top and bottom 0.8 in)</option>')}
 })();
 </script>
 
